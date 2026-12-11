@@ -159,17 +159,19 @@ function buildNav() {
   const entries = sheets.flatMap(sheet => {
     const topicNo = parseInt(sheet.name, 10)
     return sheet.rows
-      .filter(r => r.r >= 3 && /^\d+$/.test(r.A || '') && r.C)
+      // 번호 칸: "1" 또는 "1.0" (엑셀에서 숫자로 저장된 경우)
+      .filter(r => r.r >= 3 && /^\d+(\.0+)?$/.test(r.A || '') && r.C)
       .map(r => {
         const [, refKo, refAr = ''] = /^(.*?)\s*(?:\((.*)\))?\s*$/.exec(r.C)
         const m = /^(\S+)\s+(\d+):([\d,\-\s]+)$/.exec(refKo.trim())
         if (!m) { warnings.push(`네비 "${sheet.name}" ${r.A}번: 장절 "${r.C}" 형식을 이해하지 못했어요`); return null }
         return {
-          topicNo, group: sheet.name, num: +r.A,
+          topicNo, group: sheet.name, num: parseInt(r.A, 10),
           topic: (r.B || '').replace(/\s*\r?\n\s*/g, ' ').trim(),
           book: m[1], ch: +m[2], vs: m[3].replace(/\s/g, ''),
           ref: refKo.trim(), refAr: arNum(refAr.trim()),
-          ko: r.D || '', ar: (r.E || '').replace(/\s*\r?\n\s*/g, ' ').trim(),
+          // 아랍어 사이에 섞인 영문 쉼표(,)는 아랍어 쉼표(،)로
+          ko: r.D || '', ar: (r.E || '').replace(/\s*\r?\n\s*/g, ' ').replace(/,(?=\s|$)/g, '،').trim(),
         }
       })
       .filter(Boolean)
